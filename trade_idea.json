@@ -4,8 +4,16 @@
   "view": "Moderately bullish",
   "maturity_days": 63,
   "legs": [
-    {"type": "call", "strike_pct": 100, "quantity": 1},
-    {"type": "call", "strike_pct": 105, "quantity": -1}
+    {
+      "type": "call",
+      "strike_pct": 100,
+      "quantity": 1
+    },
+    {
+      "type": "call",
+      "strike_pct": 105,
+      "quantity": -1
+    }
   ],
   "thesis": [
     "Express a moderately bullish view on euro area large caps into the Q1 2027 earnings season.",
@@ -16,5 +24,21 @@
     "The index stays flat or falls: the spread decays (theta) and can expire worthless.",
     "A sharp rally above 105% is not captured beyond the cap."
   ],
-  "entry": null
+  "entry": {
+    "date": "2026-12-17",
+    "spot": 6051.28,
+    "vol": 0.1997,
+    "premium": 121.54
+  },
+  "mark": {
+    "date": "2026-12-17",
+    "spot": 6051.28,
+    "vol": 0.1997,
+    "vol_source": "30-day realised vol",
+    "days_left": 63,
+    "value": 121.54,
+    "pnl": -0.0,
+    "pnl_pct_of_premium": -0.0,
+    "underlying_move": -0.0
+  }
 }
