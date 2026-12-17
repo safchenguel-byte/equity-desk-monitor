@@ -1,0 +1,20 @@
+{
+  "title": "Long 3M Euro Stoxx 50 call spread 100% / 105%",
+  "underlying": "SX5E",
+  "view": "Moderately bullish",
+  "maturity_days": 63,
+  "legs": [
+    {"type": "call", "strike_pct": 100, "quantity": 1},
+    {"type": "call", "strike_pct": 105, "quantity": -1}
+  ],
+  "thesis": [
+    "Express a moderately bullish view on euro area large caps into the Q1 2027 earnings season.",
+    "Buying the at-the-money call and selling the 105% call cuts the premium paid: selling the upside I do not expect finances part of the trade.",
+    "Maximum loss is the premium paid, known from day one. Maximum gain is reached if the index ends 5% or more above the entry level."
+  ],
+  "risks": [
+    "The index stays flat or falls: the spread decays (theta) and can expire worthless.",
+    "A sharp rally above 105% is not captured beyond the cap."
+  ],
+  "entry": null
+}

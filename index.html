@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equity Derivatives Desk Monitor · Safa Chenguel</title>
+<meta name="description" content="Daily-updated equity derivatives dashboard on the CAC 40 and Euro Stoxx 50: morning note, realised volatility, option pricer and trade idea of the week.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0b0d; --panel: #141417; --panel-2: #1b1b20; --line: #2a2a31;
+    --text: #f5f5f7; --muted: #9a9aa5; --red: #e5102b; --red-soft: rgba(229,16,43,.14);
+    --up: #2fd38a; --down: #ff4d5e; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .mark { width: 46px; height: 46px; border-radius: 14px; background: var(--red); display: grid; place-items: center;
+          font-weight: 800; letter-spacing: .5px; color: #fff; box-shadow: 0 8px 30px rgba(229,16,43,.35); }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 13.5px; }
+  .author { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+          background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); text-decoration: none; }
+  .pill.red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); box-shadow: 0 0 10px var(--up); }
+
+  .banner { padding: 12px 16px; border-radius: 12px; background: var(--red-soft); border: 1px solid rgba(229,16,43,.4);
+            margin-bottom: 20px; font-size: 14px; display: none; }
+
+  .grid { display: grid; gap: 18px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-bottom: 18px; }
+  .two { grid-template-columns: 1.15fr .85fr; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+  .card h2 { font-size: 15px; margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card h2 .tag { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+  .big { font-size: 30px; font-weight: 700; letter-spacing: -.5px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
+  .row b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .up { color: var(--up) !important; } .down { color: var(--down) !important; }
+  .chg { font-size: 15px; font-weight: 600; margin-left: 8px; }
+
+  .note li { margin: 0 0 10px; }
+  .note ul { margin: 0; padding-left: 18px; }
+  .note li::marker { color: var(--red); }
+
+  .tabs { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .tabs button { background: none; border: 0; color: var(--muted); padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; }
+  .tabs button.on { background: var(--red); color: #fff; }
+
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  label output { float: right; color: var(--text); font-weight: 600; }
+  select, input[type=number] { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+         border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+  input[type=range] { width: 100%; accent-color: var(--red); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11.5px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; color: var(--muted); }
+  th { color: var(--muted); font-weight: 500; }
+
+  .trade-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; background: var(--red-soft); color: #ff8b98; border: 1px solid rgba(229,16,43,.35); }
+  .trade h3 { margin: 0 0 6px; font-size: 18px; }
+  .trade ul { padding-left: 18px; margin: 6px 0 12px; }
+  .trade li::marker { color: var(--red); }
+  .muted { color: var(--muted); }
+  .section-gap { margin-top: 18px; }
+  footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  footer b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark">SC</div>
+      <div>
+        <h1>Equity Derivatives Desk Monitor</h1>
+        <div class="sub">CAC 40 &amp; Euro Stoxx 50 · morning note · realised vol · option pricer · trade idea</div>
+      </div>
+    </div>
+    <div class="author">
+      <span class="pill"><span class="dot"></span><span id="updated">Loading…</span></span>
+      <span class="pill">by Safa Chenguel</span>
+      <a class="pill red" href="https://www.linkedin.com/in/safa-chenguel-4230b920b" target="_blank" rel="noopener">LinkedIn ↗</a>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="grid cards" id="cards"></div>
+
+  <div class="grid two">
+    <div class="card note">
+      <h2>Morning note <span class="tag" id="noteDate"></span></h2>
+      <ul id="note"></ul>
+    </div>
+    <div class="card">
+      <h2>Realised volatility <span class="tabs" id="volTabs"><button data-k="SX5E" class="on">Euro Stoxx 50</button><button data-k="CAC40">CAC 40</button></span></h2>
+      <div class="chart small" id="volChart"></div>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <h2>Price &amp; 50-day average, last 12 months <span class="tabs" id="pxTabs"><button data-k="SX5E" class="on">Euro Stoxx 50</button><button data-k="CAC40">CAC 40</button></span></h2>
+    <div class="chart" id="pxChart"></div>
+  </div>
+
+  <div class="card section-gap">
+    <h2>Option pricer on today's close <span class="tag">Black-Scholes · index points</span></h2>
+    <div class="controls">
+      <div><label>Underlying</label><select id="pUnd"><option value="SX5E">Euro Stoxx 50</option><option value="CAC40">CAC 40</option></select></div>
+      <div><label>Option</label><select id="pType"><option value="call">Call</option><option value="put">Put</option></select></div>
+      <div><label>Position</label><select id="pSide"><option value="1">Long</option><option value="-1">Short</option></select></div>
+      <div><label>Strike (% of spot) <output id="oK"></output></label><input type="range" id="pK" min="80" max="120" step="1" value="100"></div>
+      <div><label>Maturity <output id="oT"></output></label><input type="range" id="pT" min="5" max="252" step="1" value="63"></div>
+      <div><label>Volatility <output id="oV"></output></label><input type="range" id="pV" min="5" max="60" step="0.5" value="18"></div>
+      <div><label>Rate (%)</label><input type="number" id="pR" value="2.0" step="0.25" min="-1" max="10"></div>
+    </div>
+    <div class="stats" id="pStats"></div>
+    <div class="grid two">
+      <div class="chart" id="payoffChart"></div>
+      <div>
+        <div class="kicker" style="margin-bottom:8px">P&amp;L scenarios (index points) · spot move × vol move</div>
+        <table id="scen"></table>
+        <p class="muted" style="font-size:12.5px;margin-top:10px">Default volatility is the VSTOXX (implied) for the Euro Stoxx 50 when available, otherwise the 30-day realised volatility of the index.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card section-gap trade" id="trade"></div>
+
+  <footer>
+    <b>How it works.</b> Every weekday morning a Python script, run by GitHub Actions, downloads the latest daily closes from
+    Yahoo Finance (via <code>yfinance</code>), computes returns, moving averages and realised volatility
+    (close-to-close, annualised on 252 days), writes the morning note and marks the trade idea to market. This page reads that
+    file and prices options in your browser with Black-Scholes. Realised volatility is used as a proxy where implied volatility
+    is not available. A personal project for learning purposes, not investment advice.
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 0) => x == null ? "n/a" : x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 2) => x == null ? "n/a" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const cls = (x) => x == null ? "" : x >= 0 ? "up" : "down";
+// Plotly mutates layouts, so every chart gets a fresh copy.
+const base = (xType) => ({
+  paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+  font: { color: "#cfcfd6", size: 12, family: "Inter, system-ui, sans-serif" },
+  margin: { l: 48, r: 14, t: 10, b: 36 }, hovermode: "x unified",
+  xaxis: { gridcolor: "#24242b", zeroline: false, type: xType }, yaxis: { gridcolor: "#24242b", zeroline: false },
+  legend: { orientation: "h", y: 1.12, x: 0 }
+});
+const CFG = { displayModeBar: false, responsive: true };
+let DATA = null;
+
+// ---------- Black-Scholes
+function ncdf(x) { // Abramowitz-Stegun 7.1.26 via erf
+  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+  return 0.5 * (1 + (x >= 0 ? y : -y));
+}
+const npdf = (x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function bs(S, K, T, r, v, kind) {
+  if (T <= 0) return { p: Math.max(kind === "call" ? S - K : K - S, 0), d: 0, g: 0, vega: 0, th: 0 };
+  const sq = Math.sqrt(T), d1 = (Math.log(S / K) + (r + v * v / 2) * T) / (v * sq), d2 = d1 - v * sq, df = Math.exp(-r * T);
+  const g = npdf(d1) / (S * v * sq), vega = S * npdf(d1) * sq, base = -S * npdf(d1) * v / (2 * sq);
+  if (kind === "call") return { p: S * ncdf(d1) - K * df * ncdf(d2), d: ncdf(d1), g, vega, th: base - r * K * df * ncdf(d2) };
+  return { p: K * df * ncdf(-d2) - S * ncdf(-d1), d: ncdf(d1) - 1, g, vega, th: base + r * K * df * ncdf(-d2) };
+}
+
+// ---------- cards & note
+function renderCards() {
+  const c = [];
+  for (const k of ["CAC40", "SX5E"]) {
+    const m = DATA.indices[k];
+    c.push(`<div class="card"><div class="kicker">${m.name}</div>
+      <div class="big">${fmt(m.last, 2)}<span class="chg ${cls(m.chg_1d)}">${pct(m.chg_1d)}</span></div>
+      <div class="row"><span>1W <b class="${cls(m.chg_1w)}">${pct(m.chg_1w)}</b></span><span>1M <b class="${cls(m.chg_1m)}">${pct(m.chg_1m)}</b></span>
+      <span>YTD <b class="${cls(m.chg_ytd)}">${pct(m.chg_ytd)}</b></span><span>RV 30d <b>${pct(m.rv30, 1).replace("+", "")}</b></span></div></div>`);
+  }
+  if (DATA.vstoxx) {
+    const v = DATA.vstoxx, rv = DATA.indices.SX5E.rv30, spread = v.last - rv * 100;
+    c.push(`<div class="card"><div class="kicker">VSTOXX · implied vol</div>
+      <div class="big">${fmt(v.last, 2)}<span class="chg ${v.chg_1d >= 0 ? "down" : "up"}">${v.chg_1d >= 0 ? "+" : ""}${fmt(v.chg_1d, 2)}</span></div>
+      <div class="row"><span>vs RV 30d <b>${pct(rv, 1).replace("+", "")}</b></span><span>Implied − realised <b>${spread >= 0 ? "+" : ""}${fmt(spread, 1)} pts</b></span></div></div>`);
+  }
+  $("cards").innerHTML = c.join("");
+  $("note").innerHTML = "";
+  for (const line of DATA.note) { const li = document.createElement("li"); li.textContent = line; $("note").appendChild(li); }
+  $("noteDate").textContent = "as of " + DATA.as_of;
+  $("updated").textContent = "Updated " + DATA.updated_utc;
+}
+
+// ---------- charts
+function priceChart(k) {
+  const h = DATA.indices[k].history;
+  Plotly.react("pxChart", [
+    { x: h.dates, y: h.close, name: DATA.indices[k].name, line: { color: "#f5f5f7", width: 2 } },
+    { x: h.dates, y: h.ma50, name: "50-day average", line: { color: "#e5102b", width: 2, dash: "dot" } }
+  ], base("date"), CFG);
+}
+function volChart(k) {
+  const h = DATA.indices[k].history, tr = [
+    { x: h.dates, y: h.rv10, name: "10d", line: { color: "#e5102b", width: 2 } },
+    { x: h.dates, y: h.rv30, name: "30d", line: { color: "#f5f5f7", width: 2 } },
+    { x: h.dates, y: h.rv90, name: "90d", line: { color: "#7d7d88", width: 2 } }];
+  const L = base("date"); L.yaxis.tickformat = ".0%";
+  Plotly.react("volChart", tr, L, CFG);
+}
+function tabs(id, fn) {
+  $(id).addEventListener("click", (e) => {
+    if (!e.target.dataset.k) return;
+    [...$(id).children].forEach((b) => b.classList.toggle("on", b === e.target)); fn(e.target.dataset.k);
+  });
+}
+
+// ---------- pricer
+function defaultVol(k) {
+  if (k === "SX5E" && DATA.vstoxx) return DATA.vstoxx.last;
+  return (DATA.indices[k].rv30 || 0.18) * 100;
+}
+function pricer() {
+  const k = $("pUnd").value, kind = $("pType").value, side = +$("pSide").value;
+  const S = DATA.indices[k].last, K = S * $("pK").value / 100, days = +$("pT").value, T = days / 252;
+  const v = $("pV").value / 100, r = $("pR").value / 100, o = bs(S, K, T, r, v, kind);
+  $("oK").textContent = $("pK").value + "% · " + fmt(K, 0);
+  $("oT").textContent = days + "d (" + (days / 21).toFixed(1) + "m)";
+  $("oV").textContent = (+$("pV").value).toFixed(1) + "%";
+  const s = [
+    ["Premium", fmt(o.p, 2), (o.p / S * 100).toFixed(2) + "% of spot"],
+    ["Delta", fmt(side * o.d, 3), "per 1 pt of index"],
+    ["Gamma (1%)", fmt(side * o.g * S / 100, 3), "delta change for a 1% move"],
+    ["Vega (1 vol pt)", fmt(side * o.vega / 100, 2), "index points"],
+    ["Theta (1 day)", fmt(side * o.th / 252, 2), "index points"],
+    ["Breakeven", fmt(kind === "call" ? K + o.p : K - o.p, 0), "at expiry"]];
+  $("pStats").innerHTML = s.map(([k2, v2, h]) => `<div class="stat"><div class="k">${k2}</div><div class="v">${v2}</div><div class="k">${h}</div></div>`).join("");
+
+  const xs = [], pay = [], now = [];
+  for (let i = 0; i <= 120; i++) {
+    const x = S * (0.8 + 0.4 * i / 120); xs.push(x);
+    pay.push(side * (Math.max(kind === "call" ? x - K : K - x, 0) - o.p));
+    now.push(side * (bs(x, K, T, r, v, kind).p - o.p));
+  }
+  Plotly.react("payoffChart", [
+    { x: xs, y: pay, name: "At expiry", line: { color: "#e5102b", width: 2.5 } },
+    { x: xs, y: now, name: "Today", line: { color: "#f5f5f7", width: 2, dash: "dot" } }
+  ], Object.assign(base("linear"), { hovermode: "x",
+       shapes: [{ type: "line", x0: S, x1: S, yref: "paper", y0: 0, y1: 1, line: { color: "#7d7d88", dash: "dash" } }] }), CFG);
+
+  const moves = [-0.05, -0.025, 0, 0.025, 0.05], vm = [-0.05, 0, 0.05];
+  let html = "<tr><th>Vol \\ Spot</th>" + moves.map((m) => `<th>${pct(m, 1)}</th>`).join("") + "</tr>";
+  for (const dv of vm) {
+    html += `<tr><td>${dv === 0 ? "Unchanged" : (dv > 0 ? "+" : "") + dv * 100 + " pts"}</td>`;
+    for (const m of moves) {
+      const pnl = side * (bs(S * (1 + m), K, Math.max(T - 1 / 252, 0), r, Math.max(v + dv, 0.01), kind).p - o.p);
+      html += `<td class="${cls(pnl)}">${fmt(pnl, 1)}</td>`;
+    }
+    html += "</tr>";
+  }
+  $("scen").innerHTML = html + `<tr><td colspan="6" style="text-align:left">After one day, for one option.</td></tr>`;
+}
+function resetVol() { $("pV").value = defaultVol($("pUnd").value).toFixed(1); pricer(); }
+
+// ---------- trade idea
+function renderTrade() {
+  const t = DATA.trade; if (!t) return;
+  const e = t.entry || {}, m = t.mark || {}, und = DATA.indices[t.underlying].name;
+  const legs = t.legs.map((l) => `${l.quantity > 0 ? "Buy" : "Sell"} ${Math.abs(l.quantity)} × ${l.strike_pct}% ${l.type}`).join(" · ");
+  const li = (arr) => arr.map((x) => { const d = document.createElement("li"); d.textContent = x; return d.outerHTML; }).join("");
+  $("trade").innerHTML = `
+    <h2>Trade idea of the week <span class="tag">marked to market every morning</span></h2>
+    <div class="trade-head"><span class="chip">${t.view}</span><span class="chip">${und}</span><span class="chip">${t.maturity_days} trading days</span></div>
+    <h3></h3><div class="muted" style="font-size:13px">${legs}</div>
+    <div class="grid two" style="margin-top:14px">
+      <div><div class="kicker">Thesis</div><ul>${li(t.thesis)}</ul><div class="kicker">Risks</div><ul>${li(t.risks)}</ul></div>
+      <div>
+        <div class="stats">
+          <div class="stat"><div class="k">Entry ${e.date || ""}</div><div class="v">${fmt(e.spot, 0)}</div><div class="k">index level</div></div>
+          <div class="stat"><div class="k">Premium paid</div><div class="v">${fmt(e.premium, 1)}</div><div class="k">index points</div></div>
+          <div class="stat"><div class="k">Value today</div><div class="v">${fmt(m.value, 1)}</div><div class="k">${m.days_left ?? ""} days left</div></div>
+          <div class="stat"><div class="k">P&amp;L</div><div class="v ${cls(m.pnl)}">${m.pnl >= 0 ? "+" : ""}${fmt(m.pnl, 1)}</div><div class="k ${cls(m.pnl)}">${pct(m.pnl_pct_of_premium, 1)} of premium</div></div>
+        </div>
+        <div class="chart small" id="tradeChart"></div>
+        <div class="muted" style="font-size:12px">Marked with ${m.vol_source || "n/a"} at ${pct(m.vol, 1).replace("+", "")}. Index ${pct(m.underlying_move, 2)} since entry.</div>
+      </div>
+    </div>`;
+  $("trade").querySelector("h3").textContent = t.title;
+  if (!e.spot) return;
+  const xs = [], pay = [];
+  for (let i = 0; i <= 100; i++) {
+    const x = e.spot * (0.85 + 0.3 * i / 100); xs.push(x);
+    pay.push(t.legs.reduce((a, l) => a + l.quantity * Math.max(l.type === "call" ? x - l.strike_pct / 100 * e.spot : l.strike_pct / 100 * e.spot - x, 0), 0) - e.premium);
+  }
+  Plotly.react("tradeChart", [{ x: xs, y: pay, name: "P&L at expiry", line: { color: "#e5102b", width: 2.5 } }],
+    Object.assign(base("linear"), { hovermode: "x", showlegend: false, shapes: [
+      { type: "line", x0: e.spot, x1: e.spot, yref: "paper", y0: 0, y1: 1, line: { color: "#7d7d88", dash: "dash" } },
+      { type: "line", x0: m.spot, x1: m.spot, yref: "paper", y0: 0, y1: 1, line: { color: "#f5f5f7", dash: "dot" } }],
+      annotations: [{ x: e.spot, yref: "paper", y: 1, text: "entry", showarrow: false, font: { color: "#9a9aa5" } },
+                    { x: m.spot, yref: "paper", y: 0.9, text: "today", showarrow: false, font: { color: "#f5f5f7" } }] }), CFG);
+}
+
+// ---------- boot
+async function boot() {
+  try {
+    const res = await fetch("market.json?v=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    DATA = await res.json();
+  } catch (err) {
+    $("updated").textContent = "Waiting for first update";
+    const b = $("banner"); b.style.display = "block";
+    b.textContent = "Market data is not available yet. The first daily update has not run. In GitHub: Actions → Update market data → Run workflow.";
+    return;
+  }
+  if (DATA.demo) { const b = $("banner"); b.style.display = "block"; b.textContent = "Preview with simulated demo data."; }
+  renderCards(); priceChart("SX5E"); volChart("SX5E"); renderTrade();
+  tabs("pxTabs", priceChart); tabs("volTabs", volChart);
+  ["pK", "pT", "pV", "pR", "pType", "pSide"].forEach((id) => $(id).addEventListener("input", pricer));
+  $("pUnd").addEventListener("change", resetVol);
+  resetVol();
+}
+boot();
+</script>
+</body>
+</html>
