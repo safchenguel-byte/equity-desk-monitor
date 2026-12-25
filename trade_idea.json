@@ -31,14 +31,14 @@
     "premium": 121.54
   },
   "mark": {
-    "date": "2026-12-23",
-    "spot": 6241.5,
-    "vol": 0.193,
+    "date": "2026-12-24",
+    "spot": 6257.19,
+    "vol": 0.1932,
     "vol_source": "30-day realised vol",
-    "days_left": 59,
-    "value": 159.06,
-    "pnl": 37.52,
-    "pnl_pct_of_premium": 0.3087,
-    "underlying_move": 0.0314
+    "days_left": 58,
+    "value": 162.33,
+    "pnl": 40.78,
+    "pnl_pct_of_premium": 0.3356,
+    "underlying_move": 0.034
   }
 }
